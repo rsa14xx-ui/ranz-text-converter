@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ranz Converter · Foto & Video ke Teks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/tesseract.min.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background: #0a0b1a;
+      background-image: radial-gradient(ellipse 900px 600px at 50% -10%, rgba(99,91,255,0.20), transparent 65%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #eceafb;
+      padding: 24px 16px 60px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 580px;
+    }
+    /* header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-icon {
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 28px rgba(124,58,237,0.5);
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .topbar h1 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 0;
+    }
+    .topbar h1 small {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      color: #8688ad;
+      letter-spacing: 0.3px;
+      margin-top: 2px;
+    }
+    /* tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px 8px;
+      border-radius: 16px;
+      background: #1b1c38;
+      border: 1px solid #2e2f56;
+      text-align: center;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      color: #8688ad;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(99,102,241,0.3);
+    }
+    /* card */
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), #14152b;
+      border: 1px solid #262848;
+      border-radius: 24px;
+      padding: 22px 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 24px 48px -20px rgba(0,0,0,0.7);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .dropzone {
+      border: 1.5px dashed #2e2f56;
+      border-radius: 18px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      background: #1b1c38;
+      transition: 0.2s;
+    }
+    .dropzone:hover { border-color: #6366f1; }
+    .dropzone .icon { font-size: 32px; margin-bottom: 6px; }
+    .dropzone b { display: block; font-family: 'Fredoka', sans-serif; font-size: 15px; margin: 6px 0 4px; }
+    .dropzone span { font-size: 12.5px; color: #8688ad; }
+    input[type="file"] { display: none; }
+
+    .preview {
+      margin-top: 16px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #262848;
+      display: none;
+      background: #0c0d20;
+    }
+    .preview.show { display: block; }
+    .preview img, .preview video {
+      width: 100%;
+      display: block;
+      max-height: 230px;
+      object-fit: contain;
+      background: #0c0d20;
+    }
+    .file-name {
+      font-size: 12.5px;
+      color: #8688ad;
+      margin-top: 10px;
+      word-break: break-all;
+    }
+
+    .lang-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .lang-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+      background: #1b1c38;
+      border: 1px solid #2e2f56;
+      color: #8688ad;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s;
+      min-width: 60px;
+    }
+    .lang-btn.active {
+      border-color: #6366f1;
+      color: #eceafb;
+      background: rgba(99,102,241,0.18);
+    }
+
+    .run-btn {
+      width: 100%;
+      margin-top: 18px;
+      border: none;
+      border-radius: 16px;
+      padding: 15px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      color: #fff;
+      box-shadow: 0 10px 28px -8px rgba(124,58,237,0.6);
+      transition: 0.2s;
+    }
+    .run-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-label {
+      font-size: 12px;
+      color: #8688ad;
+      margin-bottom: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .progress-bar {
+      height: 8px;
+      border-radius: 99px;
+      background: #1b1c38;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #a855f7);
+      transition: width 0.25s;
+    }
+
+    .result-box {
+      margin-top: 18px;
+      display: none;
+    }
+    .result-box.show { display: block; }
+    .result-box textarea {
+      width: 100%;
+      min-height: 140px;
+      background: #1b1c38;
+      border: 1px solid #2e2f56;
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #eceafb;
+      font-size: 13.5px;
+      line-height: 1.6;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      resize: vertical;
+      outline: none;
+    }
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .result-actions button {
+      flex: 1;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid #2e2f56;
+      background: #1b1c38;
+      color: #eceafb;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .result-actions button:hover { border-color: #6366f1; }
+
+    .note {
+      font-size: 11.5px;
+      color: #8688ad;
+      margin-top: 14px;
+      line-height: 1.6;
+      background: #14152b;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border-left: 3px solid #6366f1;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 24px;
+      padding: 10px 0 4px;
+    }
+    .footer span {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 12px;
+      letter-spacing: 1.8px;
+      color: #4d4f72;
+    }
+    .footer b {
+      color: #a7a9d9;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand-icon">⚡</div>
+    <div>
+      <h1>Ranz Converter <small>Foto · Video · Audio ke Teks</small></h1>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="ocr">🖼️ Foto</div>
+    <div class="tab" data-tab="asr">🎙️ Audio/Video</div>
+  </div>
+
+  <!-- OCR PANEL -->
+  <div class="card panel active" id="panel-ocr">
+    <div class="dropzone" id="ocrDrop">
+      <div class="icon">📷</div>
+      <b>Pilih atau seret gambar</b>
+      <span>JPG, PNG — teks dalam foto akan diekstrak</span>
+    </div>
+    <input type="file" id="ocrInput" accept="image/*">
+    <div class="preview" id="ocrPreview"><img id="ocrImg" alt="preview"></div>
+    <div class="file-name" id="ocrFileName"></div>
+    <div class="lang-row">
+      <div class="lang-btn active" data-lang="ind+eng">ID + EN</div>
+      <div class="lang-btn" data-lang="ind">Indonesia</div>
+      <div class="lang-btn" data-lang="eng">English</div>
+    </div>
+    <button class="run-btn" id="ocrRunBtn" disabled>🔍 Baca Teks dari Foto</button>
+    <div class="progress-wrap" id="ocrProgressWrap">
+      <div class="progress-label" id="ocrProgressLabel">Menyiapkan...</div>
+      <div class="progress-bar"><div class="progress-fill" id="ocrProgressFill"></div></div>
+    </div>
+    <div class="result-box" id="ocrResultBox">
+      <textarea id="ocrResultText" readonly></textarea>
+      <div class="result-actions">
+        <button id="ocrCopyBtn">📋 Salin</button>
+        <button id="ocrDownloadBtn">⬇ Unduh .txt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASR PANEL -->
+  <div class="card panel" id="panel-asr">
+    <div class="dropzone" id="asrDrop">
+      <div class="icon">🎬</div>
+      <b>Pilih atau seret video/audio</b>
+      <span>MP4, MP3, WAV, M4A — ucapan menjadi teks</span>
+    </div>
+    <input type="file" id="asrInput" accept="audio/*,video/*">
+    <div class="preview" id="asrPreview"><video id="asrVideo" controls></video></div>
+    <div class="file-name" id="asrFileName"></div>
+    <button class="run-btn" id="asrRunBtn" disabled>🎙️ Transkrip ke Teks</button>
+    <div class="progress-wrap" id="asrProgressWrap">
+      <div class="progress-label" id="asrProgressLabel">Menyiapkan model (unduh ±20-60MB, sekali saja)</div>
+      <div class="progress-bar"><div class="progress-fill" id="asrProgressFill"></div></div>
+    </div>
+    <div class="result-box" id="asrResultBox">
+      <textarea id="asrResultText" readonly></textarea>
+      <div class="result-actions">
+        <button id="asrCopyBtn">📋 Salin</button>
+        <button id="asrDownloadBtn">⬇ Unduh .txt</button>
+      </div>
+    </div>
+    <div class="note">
+      ⚡ Transkrip berjalan penuh di browser kamu (AI kecil diunduh sekali lalu offline). 
+      Cocok untuk klip pendek (≤3 menit), file lebih panjang butuh waktu & memori lebih.
+    </div>
+  </div>
+
+  <div class="footer"><span>✦ POWERED BY <b>RANZ</b> ✦</span></div>
+</div>
+
+<script type="module">
+  // ---------- TABS ----------
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ================= OCR (Tesseract) =================
+  const ocrDrop = document.getElementById('ocrDrop');
+  const ocrInput = document.getElementById('ocrInput');
+  const ocrPreview = document.getElementById('ocrPreview');
+  const ocrImg = document.getElementById('ocrImg');
+  const ocrFileName = document.getElementById('ocrFileName');
+  const ocrRunBtn = document.getElementById('ocrRunBtn');
+  const ocrProgressWrap = document.getElementById('ocrProgressWrap');
+  const ocrProgressLabel = document.getElementById('ocrProgressLabel');
+  const ocrProgressFill = document.getElementById('ocrProgressFill');
+  const ocrResultBox = document.getElementById('ocrResultBox');
+  const ocrResultText = document.getElementById('ocrResultText');
+
+  let ocrFile = null;
+  let ocrLang = 'ind+eng';
+
+  ocrDrop.addEventListener('click', () => ocrInput.click());
+  ocrInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    ocrFile = file;
+    ocrImg.src = URL.createObjectURL(file);
+    ocrPreview.classList.add('show');
+    ocrFileName.textContent = file.name;
+    ocrRunBtn.disabled = false;
+    ocrResultBox.classList.remove('show');
+  });
+
+  document.querySelectorAll('#panel-ocr .lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#panel-ocr .lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ocrLang = btn.dataset.lang;
+    });
+  });
+
+  ocrRunBtn.addEventListener('click', async () => {
+    if (!ocrFile) return;
+    ocrRunBtn.disabled = true;
+    ocrResultBox.classList.remove('show');
+    ocrProgressWrap.classList.add('show');
+    ocrProgressFill.style.width = '0%';
+    try {
+      const worker = await Tesseract.createWorker(ocrLang.split('+'), 1, {
+        logger: (m) => {
+          if (m.status) ocrProgressLabel.textContent = `${m.status}...`;
+          if (typeof m.progress === 'number') {
+            ocrProgressFill.style.width = Math.round(m.progress * 100) + '%';
+          }
+        }
+      });
+      const { data: { text } } = await worker.recognize(ocrFile);
+      await worker.terminate();
+      ocrResultText.value = text.trim() || '(Tidak ada teks terbaca)';
+      ocrResultBox.classList.add('show');
+      ocrProgressLabel.textContent = '✅ Selesai';
+    } catch (err) {
+      ocrResultText.value = 'Gagal: ' + err.message;
+      ocrResultBox.classList.add('show');
+    } finally {
+      ocrRunBtn.disabled = false;
+    }
+  });
+
+  document.getElementById('ocrCopyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(ocrResultText.value);
+  });
+  document.getElementById('ocrDownloadBtn').addEventListener('click', () => {
+    const blob = new Blob([ocrResultText.value], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hasil-ocr.txt';
+    a.click();
+  });
+
+  // ================= ASR (Whisper via transformers.js) =================
+  const asrDrop = document.getElementById('asrDrop');
+  const asrInput = document.getElementById('asrInput');
+  const asrPreview = document.getElementById('asrPreview');
+  const asrVideo = document.getElementById('asrVideo');
+  const asrFileName = document.getElementById('asrFileName');
+  const asrRunBtn = document.getElementById('asrRunBtn');
+  const asrProgressWrap = document.getElementById('asrProgressWrap');
+  const asrProgressLabel = document.getElementById('asrProgressLabel');
+  const asrProgressFill = document.getElementById('asrProgressFill');
+  const asrResultBox = document.getElementById('asrResultBox');
+  const asrResultText = document.getElementById('asrResultText');
+
+  let asrFile = null;
+  let transcriberPromise = null;
+
+  asrDrop.addEventListener('click', () => asrInput.click());
+  asrInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    asrFile = file;
+    asrVideo.src = URL.createObjectURL(file);
+    asrPreview.classList.add('show');
+    asrFileName.textContent = file.name;
+    asrRunBtn.disabled = false;
+    asrResultBox.classList.remove('show');
+  });
+
+  async function getTranscriber() {
+    if (!transcriberPromise) {
+      const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+      env.allowLocalModels = false;
+      asrProgressLabel.textContent = '⬇ Mengunduh model AI (sekali, lalu tersimpan di cache)';
+      transcriberPromise = pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+        progress_callback: (p) => {
+          if (p.progress) asrProgressFill.style.width = Math.round(p.progress) + '%';
+        }
+      });
+    }
+    return transcriberPromise;
+  }
+
+  async function decodeToMono16k(arrayBuffer) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    const targetRate = 16000;
+    const offlineCtx = new OfflineAudioContext(1, Math.ceil(audioBuffer.duration * targetRate), targetRate);
+    const source = offlineCtx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(offlineCtx.destination);
+    source.start(0);
+    const rendered = await offlineCtx.startRendering();
+    return rendered.getChannelData(0);
+  }
+
+  asrRunBtn.addEventListener('click', async () => {
+    if (!asrFile) return;
+    asrRunBtn.disabled = true;
+    asrResultBox.classList.remove('show');
+    asrProgressWrap.classList.add('show');
+    asrProgressFill.style.width = '0%';
+    try {
+      asrProgressLabel.textContent = '🎧 Ekstrak audio...';
+      const arrayBuffer = await asrFile.arrayBuffer();
+      const audioData = await decodeToMono16k(arrayBuffer);
+      const transcriber = await getTranscriber();
+      asrProgressLabel.textContent = '🧠 Mentranskrip...';
+      asrProgressFill.style.width = '60%';
+      const output = await transcriber(audioData, {
+        chunk_length_s: 30,
+        stride_length_s: 5,
+        language: 'indonesian',
+        task: 'transcribe'
+      });
+      asrProgressFill.style.width = '100%';
+      asrResultText.value = (output.text || '').trim() || '(Tidak ada ucapan terdeteksi)';
+      asrResultBox.classList.add('show');
+      asrProgressLabel.textContent = '✅ Selesai';
+    } catch (err) {
+      asrResultText.value = 'Gagal transkrip: ' + err.message + '\n\nCoba file audio langsung (mp3/wav) jika video gagal.';
+      asrResultBox.classList.add('show');
+    } finally {
+      asrRunBtn.disabled = false;
+    }
+  });
+
+  document.getElementById('asrCopyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(asrResultText.value);
+  });
+  document.getElementById('asrDownloadBtn').addEventListener('click', () => {
+    const blob = new Blob([asrResultText.value], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hasil-transkrip.txt';
+    a.click();
+  });
+</script>
+</body>
+</html>
